@@ -23,7 +23,12 @@ dos dois é o caso antes de escolher ângulo ou arquétipo:
   & Prova Social). Se o achado já vier com um "ângulo" sugerido, use-o
   como ponto de partida — mas ainda assim desenvolva o roteiro completo
   slide a slide pelo processo abaixo, não copie o ângulo como se já fosse
-  o post pronto.
+  o post pronto. Quando o roteiro precisar mencionar como a Tarsila
+  trabalha, fale do processo de forma genérica ("marca que a Tarsila
+  ativa", "cliente da Tarsila") em vez de nomear Omix, Yaru ou qualquer
+  cliente específico — o post é sobre o método da agência, não uma peça
+  publicitária pro cliente citado. Só nomeie um cliente se o usuário
+  pedir explicitamente um case daquele cliente.
 
 Se não estiver claro qual dos dois é, pergunte — o mesmo dado vira um post
 completamente diferente dependendo de quem é o leitor.
@@ -64,7 +69,13 @@ virar posts completamente diferentes dependendo do objetivo escolhido.
 - **Slides intermediários:** dados concretos, nunca frases vagas. Prefira
   "Magnésio quelado: absorção 30% maior" a "esse ingrediente é muito bom
   pra você". Se um slide não tem um número, um nome técnico ou um fato
-  verificável, ele precisa de mais uma passada antes de seguir.
+  verificável, ele precisa de mais uma passada antes de seguir. Mas dado
+  concreto não basta — cada slide precisa deixar claro por que ele segue
+  o anterior. Uma sequência de fatos corretos e desconectados ("38 mil
+  creators. Ninguém verificou nada. A Anvisa entrou.") ainda falha o
+  leitor: releia a transição entre slides e garanta que dá pra explicar
+  em uma frase por que um leva ao outro, não só que os dois são
+  verdadeiros.
 - **CTA final:** específico e ligado ao conteúdo do post, nunca genérico
   como "curte e segue". O CTA deve nomear a ação que o conteúdo torna
   óbvia. No modo cliente, isso costuma ser um hábito de consumo (ex.:
