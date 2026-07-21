@@ -199,7 +199,9 @@ def render_editorial_slide(
     asset_dir=None,
 ):
     """title_lines: lista de strings, uma por linha (quebras curtas, ja
-    decididas por quem chama - nao tenta autoenvolver o titulo).
+    decididas por quem chama - a funcao nao tenta reenvolver o titulo, mas
+    encolhe a fonte automaticamente se alguma linha nao couber na largura do
+    cartao, entao prefira linhas curtas mas nao precisa contar caracteres).
     body_text: pode usar **termo** para marcar destaque (fundo claro + negrito).
     """
     card_color = hex_to_rgb(resolve_color(bg_color))
@@ -242,13 +244,22 @@ def render_editorial_slide(
         draw.rounded_rectangle([bx1, by1, bx1 + bw + bpad * 2, by1 + 56], radius=16, fill=(20, 20, 20))
         draw.text((bx1 + bpad, by1 + 28), badge_text, font=badge_font, fill="white", anchor="lm")
 
-    # Titulo grande serifado
-    title_font = load_font(84, kind="serif", bold=True, asset_dir=asset_dir)
+    # Titulo grande serifado - encolhe a fonte ate todas as linhas caberem
+    # na largura do cartao, pra nunca vazar pra fora do slide
     text_x = margin + 64
+    title_max_width = card_size[0] - 64 - 96
+    title_size = 84
+    while title_size > 40:
+        title_font = load_font(title_size, kind="serif", bold=True, asset_dir=asset_dir)
+        widths = [draw.textlength(line, font=title_font) for line in title_lines]
+        if max(widths, default=0) <= title_max_width:
+            break
+        title_size -= 4
+    line_height = title_size * 1.14
     text_y = card_top + 140
     for line in title_lines:
         draw.text((text_x, text_y), line, font=title_font, fill=(20, 20, 20))
-        text_y += 96
+        text_y += line_height
 
     # Corpo com termos destacados
     if body_text:
