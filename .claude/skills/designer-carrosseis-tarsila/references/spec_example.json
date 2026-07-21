@@ -1,0 +1,45 @@
+{
+  "_comentario": "Exemplo de spec para scripts/render_carousel.py. Copie, adapte ao roteiro em maos e rode: python3 scripts/render_carousel.py meu_spec.json",
+
+  "_modo_editorial_exemplo": {
+    "output_dir": "./output",
+    "mode": "editorial",
+    "slides": [
+      {
+        "bg_color": "salmao",
+        "title_lines": ["A Magia", "da IA"],
+        "body": "A **IA generativa** não substitui estratégia.\n\nEla acelera **execução**.",
+        "show_arrow": true
+      },
+      {
+        "bg_color": "creme",
+        "badge": "Pilar 2",
+        "title_lines": ["O erro mais", "caro é copiar"],
+        "body": "Copiar prompt de concorrente sem contexto é **queimar verba** rápido.\n\nRode `/brainstorming` antes de escrever qualquer coisa."
+      }
+    ]
+  },
+
+  "_modo_produto_exemplo": {
+    "output_dir": "./output",
+    "mode": "produto",
+    "slides": [
+      {
+        "photo": "/caminho/para/foto-produto.jpg",
+        "brand_color": "amarelo",
+        "title": "Seu shot de energia todo dia",
+        "sticker": "sem culpa",
+        "sticker_pos": [800, 950],
+        "theme_label": "ENERGIA",
+        "brand_name": "OMIX",
+        "footer": "Shot Omix Energia · linha na loja",
+        "profile": "@omix.br"
+      }
+    ]
+  },
+
+  "mode": "editorial",
+  "output_dir": "./output",
+  "asset_dir": null,
+  "slides": []
+}
