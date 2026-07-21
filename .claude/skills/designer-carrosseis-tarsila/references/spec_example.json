@@ -6,16 +6,16 @@
     "mode": "editorial",
     "slides": [
       {
-        "bg_color": "verde",
-        "badge": "Pilar 2",
+        "bg_color": "salmao",
         "title_lines": ["A Magia", "da IA"],
-        "body": "A **IA generativa** não substitui estratégia, ela acelera **execução**."
+        "body": "A **IA generativa** não substitui estratégia.\n\nEla acelera **execução**.",
+        "show_arrow": true
       },
       {
-        "bg_color": "amarelo",
+        "bg_color": "creme",
         "badge": "Pilar 2",
         "title_lines": ["O erro mais", "caro é copiar"],
-        "body": "Copiar prompt de concorrente sem contexto é **queimar verba** rápido."
+        "body": "Copiar prompt de concorrente sem contexto é **queimar verba** rápido.\n\nRode `/brainstorming` antes de escrever qualquer coisa."
       }
     ]
   },

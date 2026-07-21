@@ -23,15 +23,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 WIDTH, HEIGHT = 1080, 1350
 
 PALETTE = {
+    "salmao": "#D08576",   # cor principal - slides de abertura/CTA
+    "creme": "#F7F6F1",    # cor principal - fundo padrao dos slides de conteudo
     "azul": "#5F8BB3",
-    "amarelo": "#F3CF2E",
-    "verde": "#206E4C",
-    "terracota": "#992A10",
-    "salmao": "#D08576",
-    "pessego": "#F5D29E",
-    "mostarda": "#DE992F",
+    "verde": "#288456",
+    "amarelo": "#F1D915",
+    "marinho": "#264063",
 }
-PALETTE_ORDER = ["azul", "amarelo", "verde", "terracota", "salmao", "pessego", "mostarda"]
+PALETTE_ORDER = ["azul", "verde", "amarelo", "marinho"]
 
 # ---------------------------------------------------------------------------
 # Assets: procurar a pasta do Drive sincronizada localmente e fontes do sistema
@@ -136,18 +135,53 @@ def wrap_text(draw, text, font, max_width):
 
 
 def parse_highlights(text):
-    """Recebe texto com **termos** marcados e devolve lista de (palavra, destaque)."""
+    """Recebe texto com **negrito** e `codigo`/termo-tecnico marcados e devolve
+    lista de (palavra, estilo, glue), estilo em {"normal", "bold", "code"}.
+    Negrito e so peso de fonte (sem caixa), igual ao destaque de enfase do
+    modelo de referencia; "code" ganha uma pilula cinza monoespacada,
+    reservada pra termos literais (comandos, nomes tecnicos), nao pra enfase
+    comum. glue=True significa "sem espaco antes desta palavra" (pontuacao
+    colada a um termo destacado, tipo "**termo**." - sem isso o render
+    abriria um espaco falso antes do ponto)."""
+    # Espacos entre um trecho **negrito**/`codigo` e o texto ao redor sempre
+    # sobrevivem dentro dos pedacos de texto puro (o regex so isola os
+    # marcadores, nunca engole espaco). Por isso a adjacencia real se le
+    # assim: se o proximo pedaco e texto puro, o espaco (se existir) e o
+    # primeiro caractere dele; se o proximo pedaco e negrito/codigo, o
+    # espaco (se existir) e o ultimo caractere do pedaco de texto puro
+    # anterior. Ler o ultimo caractere do proprio pedaco negrito/codigo
+    # (que e sempre "*" ou "`") daria falso negativo - foi o bug da v1.
     tokens = []
-    for chunk in re.split(r"(\*\*[^*]+\*\*)", text):
+    prev_raw = None
+    for chunk in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
         if not chunk:
             continue
-        if chunk.startswith("**") and chunk.endswith("**"):
-            for w in chunk[2:-2].split():
-                tokens.append((w, True))
+        is_bold = chunk.startswith("**") and chunk.endswith("**")
+        is_code = chunk.startswith("`") and chunk.endswith("`")
+        if is_bold:
+            words, style = chunk[2:-2].split(), "bold"
+        elif is_code:
+            words, style = chunk[1:-1].split(), "code"
         else:
-            for w in chunk.split():
-                tokens.append((w, False))
+            words, style = chunk.split(), "normal"
+
+        if is_bold or is_code:
+            glue_first = prev_raw is not None and prev_raw != "" and not prev_raw[-1].isspace()
+        else:
+            glue_first = prev_raw is not None and not chunk[0].isspace()
+
+        for i, w in enumerate(words):
+            tokens.append((w, style, glue_first if i == 0 else False))
+        prev_raw = chunk
     return tokens
+
+
+def text_color_for_bg(hex_color):
+    """Preto quase puro em fundos claros, quase branco em fundos escuros -
+    o card pode usar qualquer cor da paleta, entao o texto precisa se ajustar."""
+    r, g, b = hex_to_rgb(hex_color)
+    luminance = 0.299 * r + 0.587 * g + 0.114 * b
+    return (24, 24, 22) if luminance > 140 else (245, 244, 240)
 
 
 def rounded_rectangle_mask(size, radius, fill=255):
@@ -193,31 +227,50 @@ def render_editorial_slide(
     total,
     title_lines,
     body_text="",
-    bg_color="verde",
+    bg_color="creme",
     badge_text=None,
     logo_path=None,
     asset_dir=None,
+    show_arrow=False,
 ):
-    """title_lines: lista de strings, uma por linha (quebras curtas, ja
-    decididas por quem chama - a funcao nao tenta reenvolver o titulo, mas
-    encolhe a fonte automaticamente se alguma linha nao couber na largura do
-    cartao, entao prefira linhas curtas mas nao precisa contar caracteres).
-    body_text: pode usar **termo** para marcar destaque (fundo claro + negrito).
-    """
-    card_color = hex_to_rgb(resolve_color(bg_color))
+    """Reproduz o padrao de referencia (cartao quase full-bleed, titulo
+    serifado regular, paragrafos espacados, poucas cores) em vez de uma
+    grade colorida por slide. title_lines: lista de strings, uma por linha
+    (quebras curtas, ja decididas por quem chama - a funcao nao tenta
+    reenvolver o titulo, mas encolhe a fonte automaticamente se alguma linha
+    nao couber na largura do cartao).
 
-    img = Image.new("RGB", (WIDTH, HEIGHT), (10, 10, 10))
+    body_text: uma ou mais linhas separadas por "\\n\\n" viram paragrafos
+    com espacamento entre si (igual ao modelo de referencia, que nunca joga
+    tudo num bloco unico). Dentro do texto, **negrito** marca enfase (so
+    peso de fonte, sem caixa) e `assim` marca um termo literal/tecnico, que
+    ganha uma pilula cinza monoespacada - use com moderacao, so pra comandos
+    ou nomes tecnicos, nao pra enfase comum.
+
+    bg_color: por padrao "creme" (fundo claro, quase branco) - e o que a
+    maioria dos slides de conteudo deve usar. Reserve "salmao" (cor
+    principal da marca) pros slides de abertura e CTA, e as cores
+    secundarias da paleta pra variacao pontual, nao pra colorir todo slide.
+    """
+    card_color_hex = resolve_color(bg_color)
+    card_color = hex_to_rgb(card_color_hex)
+    text_color = text_color_for_bg(card_color_hex)
+
+    img = Image.new("RGB", (WIDTH, HEIGHT), (12, 12, 12))
     draw = ImageDraw.Draw(img)
 
-    # Cartao ticket ocupando a maior parte do slide
-    margin = 48
-    card_size = (WIDTH - margin * 2, HEIGHT - margin * 2 - 120)
-    card_top = 90
-    mask = ticket_card_mask(card_size, radius=56, notch_radius=34)
+    # Cartao ticket quase full-bleed - so uma margem fina revela os cantos
+    # arredondados contra o fundo preto, sem faixa de rodape separada
+    margin = 22
+    card_size = (WIDTH - margin * 2, HEIGHT - margin * 2)
+    card_top = margin
+    mask = ticket_card_mask(card_size, radius=48, notch_radius=32)
     card_layer = Image.new("RGB", card_size, card_color)
     img.paste(card_layer, (margin, card_top), mask)
 
     draw = ImageDraw.Draw(img)
+    text_x = margin + 56
+    content_right = margin + card_size[0] - 56
 
     # Contador de slide - pilula escura semitransparente, canto sup. direito
     counter_text = f"{index}/{total}"
@@ -226,7 +279,7 @@ def render_editorial_slide(
     odraw = ImageDraw.Draw(overlay)
     tw = odraw.textlength(counter_text, font=counter_font)
     pill_w, pill_h = tw + 48, 60
-    pill_x1, pill_y1 = WIDTH - margin - pill_w, 40
+    pill_x1, pill_y1 = WIDTH - margin - 24 - pill_w, card_top + 34
     odraw.rounded_rectangle(
         [pill_x1, pill_y1, pill_x1 + pill_w, pill_y1 + pill_h], radius=pill_h // 2, fill=(0, 0, 0, 140)
     )
@@ -235,88 +288,95 @@ def render_editorial_slide(
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
+    header_bottom = card_top + 34
     # Badge opcional - canto sup. esquerdo
     if badge_text:
         badge_font = load_font(26, kind="mono", asset_dir=asset_dir)
         bw = draw.textlength(badge_text, font=badge_font)
         bpad = 26
-        bx1, by1 = margin, 40
+        bx1, by1 = text_x, card_top + 34
         draw.rounded_rectangle([bx1, by1, bx1 + bw + bpad * 2, by1 + 56], radius=16, fill=(20, 20, 20))
         draw.text((bx1 + bpad, by1 + 28), badge_text, font=badge_font, fill="white", anchor="lm")
+        header_bottom = by1 + 56
 
-    # Titulo grande serifado - encolhe a fonte ate todas as linhas caberem
-    # na largura do cartao, pra nunca vazar pra fora do slide
-    text_x = margin + 64
-    title_max_width = card_size[0] - 64 - 96
-    title_size = 84
-    while title_size > 40:
-        title_font = load_font(title_size, kind="serif", bold=True, asset_dir=asset_dir)
+    # Titulo grande serifado (peso regular, como no modelo de referencia) -
+    # encolhe a fonte ate todas as linhas caberem na largura do cartao
+    title_max_width = content_right - text_x
+    title_size = 76
+    while title_size > 38:
+        title_font = load_font(title_size, kind="serif", bold=False, asset_dir=asset_dir)
         widths = [draw.textlength(line, font=title_font) for line in title_lines]
         if max(widths, default=0) <= title_max_width:
             break
         title_size -= 4
-    line_height = title_size * 1.14
-    text_y = card_top + 140
+    line_height = title_size * 1.12
+    text_y = header_bottom + 46
     for line in title_lines:
-        draw.text((text_x, text_y), line, font=title_font, fill=(20, 20, 20))
+        draw.text((text_x, text_y), line, font=title_font, fill=text_color)
         text_y += line_height
 
-    # Corpo com termos destacados
+    # Corpo em paragrafos (separados por linha em branco), com termos em
+    # negrito ou em pilula de codigo dentro de cada paragrafo
     if body_text:
-        text_y += 30
-        body_font = load_font(40, kind="serif", asset_dir=asset_dir)
-        body_font_bold = load_font(40, kind="serif", bold=True, asset_dir=asset_dir)
-        max_width = card_size[0] - 128
-        tokens = parse_highlights(body_text)
-
-        line, line_width = [], 0
+        text_y += 26
+        body_font = load_font(38, kind="serif", asset_dir=asset_dir)
+        body_font_bold = load_font(38, kind="serif", bold=True, asset_dir=asset_dir)
+        body_font_code = load_font(32, kind="mono", asset_dir=asset_dir)
+        max_width = content_right - text_x
         space_w = draw.textlength(" ", font=body_font)
-        lines = []
-        for word, hl in tokens:
-            f = body_font_bold if hl else body_font
-            ww = draw.textlength(word, font=f)
-            if line_width + ww > max_width and line:
+        chip_color = (30, 30, 30, 20) if text_color[0] < 128 else (0, 0, 0, 20)
+
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body_text) if p.strip()]
+        for para in paragraphs:
+            tokens = parse_highlights(para)
+            line, line_width = [], 0
+            lines = []
+            for word, style, glue in tokens:
+                f = {"bold": body_font_bold, "code": body_font_code}.get(style, body_font)
+                pad = 20 if style == "code" else 0
+                ww = draw.textlength(word, font=f) + pad
+                lead = 0 if (not line or glue) else space_w
+                if line_width + lead + ww > max_width and line:
+                    lines.append(line)
+                    line, line_width, lead = [], 0, 0
+                line.append((word, style, glue))
+                line_width += lead + ww
+
+            if line:
                 lines.append(line)
-                line, line_width = [], 0
-            line.append((word, hl))
-            line_width += ww + space_w
-        if line:
-            lines.append(line)
 
-        for line in lines:
-            x = text_x
-            for word, hl in line:
-                f = body_font_bold if hl else body_font
-                ww = draw.textlength(word, font=f)
-                if hl:
-                    pad = 10
-                    draw.rounded_rectangle(
-                        [x - pad, text_y - 4, x + ww + pad, text_y + 50],
-                        radius=14, fill=(255, 255, 255, 235)
-                    )
-                draw.text((x, text_y), word, font=f, fill=(20, 20, 20))
-                x += ww + space_w
-            text_y += 62
+            for line in lines:
+                x = text_x
+                for i, (word, style, glue) in enumerate(line):
+                    f = {"bold": body_font_bold, "code": body_font_code}.get(style, body_font)
+                    if i > 0 and not glue:
+                        x += space_w
+                    ww = draw.textlength(word, font=f)
+                    if style == "code":
+                        pad = 10
+                        draw.rounded_rectangle(
+                            [x - pad, text_y - 2, x + ww + pad, text_y + 44],
+                            radius=10, fill=(0, 0, 0, 24) if text_color[0] > 128 else (255, 255, 255, 30)
+                        )
+                    draw.text((x, text_y), word, font=f, fill=text_color)
+                    x += ww
+                text_y += 56
+            text_y += 22  # respiro entre paragrafos
 
-    # Rodape: logo pequeno, 3 circulos da paleta, seta
-    footer_y = HEIGHT - 90
+    # Rodape dentro do proprio cartao: logo pequeno (canto inf. esquerdo) e,
+    # so quando pedido, seta de "continue lendo" (canto inf. direito) -
+    # nao em toda a sequencia, so onde faz sentido convidar o swipe
+    footer_y = card_top + card_size[1] - 70
     if logo_path and os.path.isfile(logo_path):
         logo = Image.open(logo_path).convert("RGBA")
-        logo.thumbnail((160, 60))
-        img.paste(logo, (margin, footer_y - logo.height // 2), logo)
+        logo.thumbnail((150, 54))
+        img.paste(logo, (text_x, footer_y - logo.height // 2), logo)
 
-    draw = ImageDraw.Draw(img)
-    dot_r = 14
-    dot_gap = 12
-    dot_x = margin + 200
-    for name in PALETTE_ORDER[:3]:
-        color = hex_to_rgb(PALETTE[name])
-        draw.ellipse([dot_x, footer_y - dot_r, dot_x + dot_r * 2, footer_y + dot_r], fill=color)
-        dot_x += dot_r * 2 + dot_gap
-
-    arrow_font = load_font(50, kind="serif", bold=True, asset_dir=asset_dir)
-    aw = draw.textlength("→", font=arrow_font)
-    draw.text((WIDTH - margin - aw, footer_y), "→", font=arrow_font, fill="white", anchor="lm")
+    if show_arrow:
+        draw = ImageDraw.Draw(img)
+        arrow_font = load_font(46, kind="serif", bold=False, asset_dir=asset_dir)
+        aw = draw.textlength("→", font=arrow_font)
+        draw.text((content_right - aw, footer_y - 23), "→", font=arrow_font, fill=text_color)
 
     img.save(output_path, "PNG")
     return output_path
@@ -451,10 +511,11 @@ def main():
                 total=total,
                 title_lines=slide["title_lines"],
                 body_text=slide.get("body", ""),
-                bg_color=slide.get("bg_color", "verde"),
+                bg_color=slide.get("bg_color", "creme"),
                 badge_text=slide.get("badge"),
                 logo_path=logo_path,
                 asset_dir=asset_dir,
+                show_arrow=slide.get("show_arrow", False),
             )
         elif mode == "produto":
             render_product_slide(

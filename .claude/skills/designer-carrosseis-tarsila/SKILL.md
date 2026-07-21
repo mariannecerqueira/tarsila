@@ -57,20 +57,21 @@ projeto e, se possível, também copiado de volta pra pasta do Drive.
 - **Logo:** wordmark "TARSILA" com as duas primeiras letras emolduradas num
   quadrado, subtítulo "AGÊNCIA DE MARKETING & COMUNICAÇÃO" abaixo. Use
   `logo_black_transp.png` (fundo transparente).
-- **Paleta oficial** — use sempre um fundo sólido dessa paleta por slide,
-  nunca invente cor nova:
+- **Paleta oficial** — nunca invente cor nova, use sempre uma dessas (já em
+  `PALETTE` no script). São duas cores principais e quatro secundárias, não
+  sete cores equivalentes: a maioria dos slides de um carrossel editorial
+  deve usar creme, com salmão reservado pra abertura/CTA (ver "Modo
+  editorial" abaixo) — colorir cada slide de uma cor diferente da paleta
+  deixa o carrossel poluído, o oposto do que a marca quer:
 
-  | Nome | Hex |
-  |---|---|
-  | Azul | `#5F8BB3` |
-  | Amarelo | `#F3CF2E` |
-  | Verde | `#206E4C` |
-  | Terracota | `#992A10` |
-  | Salmão | `#D08576` |
-  | Pêssego | `#F5D29E` |
-  | Mostarda | `#DE992F` |
-
-  (já em `PALETTE` no script)
+  | Nome | Hex | Uso |
+  |---|---|---|
+  | Salmão | `#D08576` | principal — abertura e CTA |
+  | Creme | `#F7F6F1` | principal — fundo padrão dos slides de conteúdo |
+  | Azul | `#5F8BB3` | secundária — variação pontual |
+  | Verde | `#288456` | secundária — variação pontual |
+  | Amarelo | `#F1D915` | secundária — variação pontual |
+  | Marinho | `#264063` | secundária — variação pontual |
 - **Tipografia:** serifada para título e corpo. O script usa DejaVu Serif
   como substituto temporário — troque por uma fonte oficial da marca assim
   que ela for definida (basta colocar o `.ttf`/`.otf` na pasta `Fontes/` ou
@@ -99,23 +100,46 @@ Função: `render_product_slide(...)` em `scripts/render_carousel.py`.
 Pilares: Autoridade Estratégica, A Magia da IA, Autonomia & Liberdade,
 Confiança & Prova Social.
 
-- Fundo do slide inteiro preto.
-- Cartão arredondado com recorte semicircular no centro da borda superior e
-  inferior (efeito denteado/ticket), preenchido com uma cor sólida da
-  paleta Tarsila (`ticket_card_mask`).
-- Contador de slide (ex.: "1/6") no canto superior direito, pílula escura
-  semitransparente.
+O padrão de referência pra esse modo é o de carrosséis educativos de nicho
+(ex.: posts do tipo "Tip 01 / Tip 02..." com cartão claro quase full-bleed) —
+poucas cores, tipografia fazendo o trabalho pesado, nada de caixa colorida
+atrás de cada termo. Se o resultado parecer "carnaval de cores", releia esta
+seção antes de ajustar manualmente.
+
+- Fundo do canvas é preto, mas ele quase não aparece: o cartão ocupa quase
+  toda a área 1080×1350, com só uma margem fina (`margin=22` no script) que
+  revela os cantos arredondados e o recorte semicircular no centro da borda
+  superior e inferior (efeito denteado/ticket, `ticket_card_mask`). Não é um
+  cartão flutuando com moldura grossa nem uma faixa de rodapé separada
+  abaixo dele — todo o conteúdo (inclusive rodapé) fica dentro do cartão.
+- **Cor do cartão:** `creme` por padrão em praticamente todos os slides de
+  conteúdo. Reserve `salmao` (a cor principal da marca) só pro slide de
+  gancho (primeiro) e pro CTA (último) — é esse contraste pontual que faz
+  a abertura e o fechamento se destacarem, não colorir tudo. As cores
+  secundárias da paleta servem pra variação ocasional (ex.: um pilar
+  específico), não pra trocar de cor a cada slide.
+- Contador de slide (ex.: "1/9") no canto superior direito, pílula escura
+  semitransparente — igual nos dois cartões claro e colorido.
 - Badge opcional no canto superior esquerdo (retângulo preto arredondado,
-  texto branco monoespaçado) — "Pilar X", "Dica X", etc.
-- Título grande serifado, com quebras de linha curtas — decida as quebras
-  você mesmo ao montar `title_lines`, o script não quebra o título
-  automaticamente.
-- Corpo de texto serifado menor, com termos-chave destacados em caixa clara
-  arredondada e negrito. Marque os termos com `**assim**` no texto do corpo
-  (`render_editorial_slide` já entende essa marcação via `parse_highlights`).
-- Rodapé: logo Tarsila pequeno (canto inferior esquerdo), fileira de 3
-  círculos coloridos com as cores da paleta, seta "→" no canto inferior
-  direito.
+  texto branco monoespaçado) — "Tip 01", "Pilar X", etc.
+- Título grande serifado de peso regular (não negrito — o negrito é só pro
+  corpo), com quebras de linha curtas — decida as quebras você mesmo ao
+  montar `title_lines`, o script não quebra o título automaticamente, mas
+  encolhe a fonte se não couber.
+- Corpo de texto serifado menor, organizado em **parágrafos curtos**
+  separados por linha em branco (`\n\n` dentro de `body`) — um carrossel de
+  referência nunca joga o texto todo num bloco único, ele respira entre
+  ideias. Dentro do texto:
+  - `**assim**` marca ênfase — só peso de fonte (negrito), sem caixa atrás.
+    É o destaque padrão, use bastante.
+  - `` `assim` `` marca um termo literal/técnico (comando, nome de
+    ferramenta) — ganha uma pílula cinza monoespaçada. Use com moderação,
+    só quando o termo é mesmo literal, não como enfase geral (senão volta a
+    ficar visualmente carregado).
+- Rodapé dentro do próprio cartão (não uma faixa separada): logo Tarsila
+  pequeno no canto inferior esquerdo quando houver espaço. Seta "→" no
+  canto inferior direito só quando `show_arrow=True` — normalmente só no
+  primeiro slide, como convite pro swipe; não repita em todo slide.
 
 Função: `render_editorial_slide(...)` em `scripts/render_carousel.py`.
 
